@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+<title>صانع الجداول — Karrar</title>
+
+<!-- خطوط عربية أنيقة -->
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;700;900&family=Amiri:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<style>
+  /* --- متغيرات --- */
+  :root{
+    --bg:#071226;
+    --panel:#0e1722;
+    --muted:#9aa6b3;
+    --gold:#f6c34a;
+    --accent:#2f4a6f;
+    --card:#112031;
+    --glass: rgba(255,255,255,0.04);
+    --white:#f8fafc;
+    --radius:12px;
+  }
+
+  /* --- قاعدة موبايل أولاً --- */
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;padding:0;background:var(--bg);font-family:'Tajawal',sans-serif;color:var(--white);-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  button{font-family:inherit}
+
+  /* خلفية ترحيب متحركة (gradient + أشكال) */
+  .welcome-bg {
+    position:fixed; inset:0; z-index:800;
+    background: linear-gradient(180deg,#071226 0%, #031023 60%, #02101a 100%);
+    overflow:hidden;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  /* تأثير موجي خفيف */
+  .wave {
+    position:absolute; width:220%; height:220%; left:-60%; top:-40%;
+    background: radial-gradient(circle at 10% 20%, rgba(246,195,74,0.06), transparent 8%),
+                radial-gradient(circle at 80% 80%, rgba(111,165,255,0.03), transparent 12%);
+    transform-origin:center;
+    animation: floaty 18s linear infinite;
+    filter: blur(14px);
+  }
+  @keyframes floaty { 0%{transform:rotate(0deg) translateY(0)} 50%{transform:rotate(6deg) translateY(10px)} 100%{transform:rotate(0deg) translateY(0)} }
+
+  /* رمز أكاديمي مرسوم (SVG داخل) يتحرك بلطف */
+  .uni-crest {
+    position:absolute; right:12px; top:12px; opacity:0.12; transform:scale(1); filter: drop-shadow(0 8px 30px rgba(0,0,0,0.4));
+    animation: crestPulse 8s ease-in-out infinite;
+  }
+  @keyframes crestPulse {0%{transform:translateY(0) scale(1)}50%{transform:translateY(-6px) scale(1.02)}100%{transform:translateY(0) scale(1)}}
+
+  /* بطاقة الترحيب */
+  .welcome-card {
+    width:92%;
+    max-width:420px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:18px;
+    padding:18px;
+    border:1px solid var(--glass);
+    box-shadow: 0 20px 60px rgba(2,6,23,0.7);
+    position:relative;
+    z-index:900;
+    overflow:hidden;
+  }
+
+  .welcome-top {
+    display:flex; gap:12px; align-items:center; justify-content:flex-start; direction:rtl;
+  }
+  .welcome-badge {
+    width:58px; height:58px; border-radius:10px; background: linear-gradient(135deg,var(--gold),#f09e3e);
+    display:flex; align-items:center; justify-content:center; color:#071226; font-weight:900; font-size:20px;
+    box-shadow:0 8px 30px rgba(246,195,74,0.12);
+  }
+  .welcome-head {
+    text-align:right;
+    flex:1;
+  }
+  .welcome-title{
+    font-family:'Amiri',serif;
+    color:var(--gold);
+    font-size:20px;
+    line-height:1.05;
+    font-weight:700;
+  }
+  .welcome-sub{
+    color:var(--muted);
+    font-size:12.5px;
+    margin-top:6px;
+  }
+
+  .welcome-body{
+    margin-top:12px;
+    color:var(--muted);
+    font-size:13px;
+    text-align:right;
+    line-height:1.65;
+  }
+  .karrar-name{
+    display:inline-block;
+    font-family:'Amiri',serif;
+    color:#fff;
+    background: linear-gradient(90deg,#ffe7b1,#ffd28b);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    font-weight:700;
+    font-size:16px;
+  }
+
+  /* أزرار عصرية */
+  .welcome-actions{ display:flex; gap:10px; margin-top:14px; justify-content:center; align-items:center }
+  .btn-primary{
+    flex:1; padding:12px 14px; border-radius:12px; background:var(--gold); color:#071226; font-weight:800; border:none; font-size:15px;
+    box-shadow:0 10px 30px rgba(246,195,74,0.12);
+  }
+  .btn-ghost{
+    flex:1; padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,0.06); background:transparent; color:var(--white); font-weight:700;
+  }
+  .small-note{ font-size:12px; color:rgba(255,255,255,0.45); text-align:center; margin-top:10px }
+
+  /* لوحة القوالب (تظهر بعد الترحيب) */
+  #template-chooser {
+    width:100%;
+    max-width:420px;
+    margin:14px auto;
+    padding:10px;
+  }
+  .templates-row{ display:flex; gap:10px; overflow-x:auto; padding-bottom:6px }
+  .tpl-card{
+    min-width:220px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:12px; padding:12px; border:1px solid var(--glass);
+    box-shadow:0 8px 30px rgba(2,6,23,0.45);
+    display:flex; flex-direction:column; gap:8px; align-items:flex-start; justify-content:space-between;
+  }
+  .tpl-thumb{ width:100%; height:84px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:26px; color:var(--gold); background:linear-gradient(135deg, rgba(255,255,255,0.02), rgba(255,255,255,0.00)); }
+  .tpl-title{ font-weight:800; font-size:14px }
+  .tpl-note{ color:var(--muted); font-size:12px; margin-top:6px }
+
+  .tpl-cta{ display:flex; gap:8px; width:100%; margin-top:6px; }
+  .cta-open{ flex:1; padding:8px; border-radius:10px; background:var(--gold); color:#071226; font-weight:800; border:none; font-size:13px }
+  .cta-soon{ flex:1; padding:8px; border-radius:10px; background:transparent; border:1px solid rgba(255,255,255,0.04); color:var(--muted) }
+
+  /* زر رجوع */
+  .back-row{ display:flex; align-items:center; gap:8px; margin:8px 0; }
+  .back-btn{ background:transparent; border:1px solid rgba(255,255,255,0.04); padding:8px 12px; border-radius:10px; color:var(--muted); font-weight:700; }
+
+  /* جدول المحتوى (الحافظ كما هو) */
+  #schedule-container {
+    width:92%;
+    max-width:420px;
+    background:transparent;
+    padding:18px;
+    margin:0 auto 90px auto;
+  }
+
+  .header { text-align:center; border-bottom:1px solid rgba(255,255,255,0.03); padding-bottom:10px; margin-bottom:14px }
+  .dept-title{ font-family:'Amiri',serif; font-size:18px; color:var(--gold) }
+  .sub-title{ color:var(--muted); font-size:12px; margin-bottom:8px }
+  .day-input{ background:transparent; border:none; border-bottom:2px dashed var(--gold); color:var(--gold); font-size:22px; width:160px; text-align:center; font-family:'Amiri',serif }
+
+  /* البطاقات كما هي لكن متناسبة للموبايل */
+  .course-card { background:var(--card); border-radius:12px; padding:12px; margin-bottom:12px; border-right:6px solid var(--accent) }
+  .card-top{ display:flex; gap:10px; align-items:center }
+  .icon-circle{ width:46px; height:46px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,0.02) }
+  .subject-select{ background:transparent; border:none; color:var(--white); font-weight:800; font-size:15px; outline:none; width:calc(100% - 44px) }
+  .open-subjects-btn{ width:40px; height:36px; border-radius:8px; border:1px solid rgba(255,255,255,0.04); background:transparent; color:var(--muted) }
+
+  .time-row{ color:var(--gold); font-weight:800; font-size:12.5px; margin-top:6px }
+  .prof-input{ background:transparent; border:none; color:var(--muted); font-size:13px }
+
+  .prep-container{ margin-top:10px; display:none }
+  .prep-input{ width:100%; min-height:44px; border-radius:8px; padding:8px; border:none; background:rgba(255,255,255,0.02); color:var(--white) }
+
+  .footer-info{ text-align:center; margin-top:14px; color:var(--gold); font-size:13px }
+  .designer-name{ font-family:'Amiri',serif; font-size:20px; color:var(--muted); display:block }
+
+  .buttons-container{ position:fixed; bottom:10px; left:50%; transform:translateX(-50%); width:92%; max-width:420px; display:flex; gap:10px; z-index:999; }
+  .btn{ flex:1; padding:12px; border-radius:12px; font-weight:800; border:none; font-size:14px }
+  .btn-share{ background:#5b63fb; color:#fff }
+  .btn-pdf{ background:var(--gold); color:#071226 }
+
+  /* مودال اختيار المادة (مصمم للموبايل) */
+  #subject-modal{ position:fixed; inset:0; background:linear-gradient(180deg, rgba(2,6,23,0.7), rgba(2,6,23,0.85)); display:none; z-index:2000; align-items:flex-end; justify-content:center; padding:12px }
+  .subject-panel{ width:100%; max-width:420px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:14px; padding:12px; border:1px solid var(--glass) }
+  .subjects-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:8px; max-height:46vh; overflow:auto; padding:6px }
+  .subject-tile{ background:rgba(255,255,255,0.01); border-radius:10px; padding:8px; display:flex; gap:8px; align-items:center; cursor:pointer; border:1px solid rgba(255,255,255,0.02) }
+  .subject-icon{ width:44px; height:44px; border-radius:8px; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,0.02); color:var(--gold) }
+  .subject-name{ font-weight:800; font-size:13px }
+  .subject-prof{ color:var(--muted); font-size:12px }
+
+  /* تجاوب أكبر للشاشات */
+  @media(min-width:720px){
+    body{ background: linear-gradient(180deg,#071226,#041024) }
+    #template-chooser{ max-width:920px }
+    .templates-row{ display:grid; grid-template-columns: repeat(3, 280px); gap:16px; overflow:visible }
+    .welcome-card{ max-width:640px }
+    #schedule-container{ max-width:640px }
+  }
+</style>
+</head>
+
+<body>
+
+  <!-- خلفية وواجهة ترحيب -->
+  <div class="welcome-bg" id="welcome-bg">
+    <div class="wave" aria-hidden="true"></div>
+
+    <!-- رمز الجامعة (SVG بسيط) -->
+    <svg class="uni-crest" width="160" height="160" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <g opacity="0.9">
+        <rect x="10" y="40" width="140" height="80" rx="8" fill="#fff" />
+        <path d="M80 18 L110 40 L50 40 Z" fill="#fff"/>
+        <circle cx="80" cy="84" r="18" fill="#fff"/>
+      </g>
+    </svg>
+
+    <div class="welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <div class="welcome-top">
+        <div class="welcome-badge"><i class="fa-solid fa-graduation-cap"></i></div>
+        <div class="welcome-head">
+          <div id="welcome-title" class="welcome-title">أهلاً بك في صانع الجداول الاحترافي</div>
+          <div class="welcome-sub">واجهة مخصّصة للهاتف — أنيقة، سريعة، ومصممة لأجواء الكلية</div>
+        </div>
+      </div>
+
+      <div class="welcome-body">
+        مرحباً بك — تم إنشاء هذه الأداة من قبل <span class="karrar-name">كرّار حيدر الأسدي</span>، طالب في قسم اللغة الإنجليزية. الهدف هنا تسهيل إدخال الجدول اليومي: المواد، المحاضرات، التحاضير والواجبات — بطريقة سريعة وعصرية تناسب استخدام الهاتف المحمول. 
+        <br><br>
+        اضغط "موافق" للانتقال إلى لوحة القوالب حيث يمكنك اختيار القالب التفاعلي (PDF) وبدء ملء جدولك. القوالب الأخرى "قريباً" كما هو موضّح.
+      </div>
+
+      <div class="welcome-actions">
+        <button id="accept-btn" class="btn-primary" aria-label="موافق">موافق — لنبدأ</button>
+        <button id="learn-btn" class="btn-ghost" aria-label="معلومات أكثر"><i class="fa-solid fa-circle-info"></i>&nbsp;معلومات</button>
+      </div>
+
+      <div class="small-note">لا يتم فتح القالب التفاعلي إلا بعد اختيارك صراحةً — لم ولن يتم تغيير منطق الجدول الأساسي.</div>
+    </div>
+  </div>
+
+  <!-- لوحة اختيار القوالب (تظهر بعد إغلاق الترحيب) -->
+  <div id="template-chooser" style="display:none">
+    <div class="back-row">
+      <button id="back-to-welcome" class="back-btn" style="display:none"><i class="fa-solid fa-arrow-left"></i>&nbsp;رجوع</button>
+    </div>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+      <div>
+        <div style="font-family:'Amiri',serif; font-size:18px; color:var(--gold); font-weight:800">صانع الجداول اليومية الاحترافية</div>
+        <div style="color:var(--muted); font-size:12px">بواسطة كرّار حيدر الأسدي — اختر قالبك</div>
+      </div>
+      <div style="font-size:13px; color:var(--muted)"><i class="fa-solid fa-mobile-screen-button"></i>&nbsp;مُصمّم للهاتف</div>
+    </div>
+
+    <div class="templates-row" id="templates-row">
+      <!-- أول قالب متاح -->
+      <div class="tpl-card">
+        <div class="tpl-thumb"><i class="fa-solid fa-file-pdf"></i></div>
+        <div class="tpl-title">صانع الجداول التفاعلي (PDF)</div>
+        <div class="tpl-note">القالب الأساسي التفاعلي — متوافق مع حفظ ومشاركة PDF.</div>
+        <div class="tpl-cta">
+          <button id="open-interactive" class="cta-open">متوفر الآن — اصنع جدولك</button>
+          <button class="cta-soon" onclick="alert('هذا القالب هو القالب التفاعلي المتاح الآن')">التفاصيل</button>
+        </div>
+      </div>
+
+      <!-- البطاقات الأخرى: قريباً -->
+      <div class="tpl-card">
+        <div class="tpl-thumb"><i class="fa-solid fa-heart"></i></div>
+        <div class="tpl-title">Happy Valentine’s Day</div>
+        <div class="tpl-note">قالب صورة واحدة — متوفر قريباً</div>
+        <div class="tpl-cta">
+          <button class="cta-soon" onclick="alert('متوفر قريباً')">قريباً</button>
+        </div>
+      </div>
+
+      <div class="tpl-card">
+        <div class="tpl-thumb"><i class="fa-solid fa-crown"></i></div>
+        <div class="tpl-title">Academic Crown</div>
+        <div class="tpl-note">متوفر قريباً</div>
+        <div class="tpl-cta">
+          <button class="cta-soon" onclick="alert('متوفر قريباً')">قريباً</button>
+        </div>
+      </div>
+
+      <div class="tpl-card">
+        <div class="tpl-thumb"><i class="fa-solid fa-gem"></i></div>
+        <div class="tpl-title">Black Marble Log</div>
+        <div class="tpl-note">متوفر قريباً</div>
+        <div class="tpl-cta">
+          <button class="cta-soon" onclick="alert('متوفر قريباً')">قريباً</button>
+        </div>
+      </div>
+
+      <div class="tpl-card">
+        <div class="tpl-thumb"><i class="fa-solid fa-globe"></i></div>
+        <div class="tpl-title">Academic Galaxy Map</div>
+        <div class="tpl-note">متوفر قريباً</div>
+        <div class="tpl-cta">
+          <button class="cta-soon" onclick="alert('متوفر قريباً')">قريباً</button>
+        </div>
+      </div>
+
+      <div class="tpl-card">
+        <div class="tpl-thumb"><i class="fa-solid fa-border-all"></i></div>
+        <div class="tpl-title">Glass Spectrum / The Blurred</div>
+        <div class="tpl-note">متوفر قريباً</div>
+        <div class="tpl-cta">
+          <button class="cta-soon" onclick="alert('متوفر قريباً')">قريباً</button>
+        </div>
+      </div>
+
+      <div class="tpl-card">
+        <div class="tpl-thumb"><i class="fa-solid fa-book"></i></div>
+        <div class="tpl-title">Classic Style</div>
+        <div class="tpl-note">متوفر قريباً</div>
+        <div class="tpl-cta">
+          <button class="cta-soon" onclick="alert('متوفر قريباً')">قريباً</button>
+        </div>
+      </div>
+
+      <div class="tpl-card">
+        <div class="tpl-thumb"><i class="fa-solid fa-route"></i></div>
+        <div class="tpl-title">Digital Path</div>
+        <div class="tpl-note">متوفر قريباً</div>
+        <div class="tpl-cta">
+          <button class="cta-soon" onclick="alert('متوفر قريباً')">قريباً</button>
+        </div>
+      </div>
+
+      <div class="tpl-card">
+        <div class="tpl-thumb"><i class="fa-solid fa-gem" style="transform:rotate(14deg)"></i></div>
+        <div class="tpl-title">The Golden King's Heart</div>
+        <div class="tpl-note">متوفر قريباً</div>
+        <div class="tpl-cta">
+          <button class="cta-soon" onclick="alert('متوفر قريباً')">قريباً</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- جدولك التفاعلي (لم أغير منطق عمله) -->
+  <div id="schedule-container" style="display:none">
+
+    <div class="header">
+      <div style="font-size:34px; color:var(--gold); margin-bottom:6px;"><i class="fa-solid fa-graduation-cap"></i></div>
+      <div class="dept-title">English Department — Undergraduate Studies</div>
+      <div class="sub-title">Academic Year 2024 - 2025</div>
+      <div style="text-align:center; margin-top:8px;"><input class="day-input" value="Wednesday" /></div>
+    </div>
+
+    <!-- البطاقات — حافظت عليها تماماً لكن مصممة للموبايل -->
+    <div class="course-card" id="card-1">
+      <div class="card-top">
+        <div class="icon-circle"><i class="fa-solid fa-circle"></i></div>
+        <div style="flex:1;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <select class="subject-select" onchange="updateCard(this)"></select>
+            <button class="open-subjects-btn" onclick="openSubjectModal(this)" title="اختر المادة"><i class="fa-solid fa-grid-2"></i></button>
+          </div>
+          <div class="time-row"><i class="fa-regular fa-clock"></i> 02:30 PM - 03:15 PM</div>
+          <input type="text" class="prof-input" value="" readonly placeholder="Professor...">
+          <div class="room-row"><span contenteditable="true" style="color:var(--muted); font-size:13px">Room: Hall B1</span></div>
+        </div>
+      </div>
+      <div class="prep-container">
+        <div class="prep-header" style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+          <span class="prep-label" style="font-size:12px; color:var(--muted); font-weight:700">Preparation:</span>
+          <button class="remove-prep-btn" onclick="togglePrep(this)" style="background:none;border:none;color:#ef4444;font-weight:800">إخفاء</button>
+        </div>
+        <textarea class="prep-input" placeholder="أكتب التحضير هنا..."></textarea>
+      </div>
+    </div>
+
+    <div class="course-card" id="card-2">
+      <div class="card-top">
+        <div class="icon-circle"><i class="fa-solid fa-circle"></i></div>
+        <div style="flex:1;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <select class="subject-select" onchange="updateCard(this)"></select>
+            <button class="open-subjects-btn" onclick="openSubjectModal(this)"><i class="fa-solid fa-grid-2"></i></button>
+          </div>
+          <div class="time-row"><i class="fa-regular fa-clock"></i> 03:15 PM - 04:00 PM</div>
+          <input type="text" class="prof-input" value="" readonly placeholder="Professor...">
+          <div class="room-row"><span contenteditable="true" style="color:var(--muted); font-size:13px">Room: Hall B1</span></div>
+        </div>
+      </div>
+      <div class="prep-container">
+        <div class="prep-header" style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+          <span class="prep-label" style="font-size:12px; color:var(--muted); font-weight:700">Preparation:</span>
+          <button class="remove-prep-btn" onclick="togglePrep(this)" style="background:none;border:none;color:#ef4444;font-weight:800">إخفاء</button>
+        </div>
+        <textarea class="prep-input" placeholder="أكتب التحضير هنا..."></textarea>
+      </div>
+    </div>
+
+    <div class="course-card" id="card-3">
+      <div class="card-top">
+        <div class="icon-circle"><i class="fa-solid fa-circle"></i></div>
+        <div style="flex:1;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <select class="subject-select" onchange="updateCard(this)"></select>
+            <button class="open-subjects-btn" onclick="openSubjectModal(this)"><i class="fa-solid fa-grid-2"></i></button>
+          </div>
+          <div class="time-row"><i class="fa-regular fa-clock"></i> 04:00 PM - 04:45 PM</div>
+          <input type="text" class="prof-input" value="" readonly placeholder="Professor...">
+          <div class="room-row"><span contenteditable="true" style="color:var(--muted); font-size:13px">Room: Hall B1</span></div>
+        </div>
+      </div>
+      <div class="prep-container">
+        <div class="prep-header" style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+          <span class="prep-label" style="font-size:12px; color:var(--mu
